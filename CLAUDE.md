@@ -171,7 +171,7 @@ uv run pytest                 # everything, before a pull request
 ```
 
 Without `uv`: `python -m pytest`. The tests that build a document or run a
-script (`test_cli.py`, `test_check_contract.py` and the example tests) are
+script (`test_cli.py`, `test_check_contract.py`, `test_rename_checklist.py` and the example tests) are
 marked `@pytest.mark.slow`; mark a test you add the same way when it takes
 more than a second. The CLI tests share one built document (the `built`
 fixture): build again only when the test needs different values.

@@ -34,6 +34,8 @@ from types import ModuleType
 
 import pytest
 
+pytestmark = pytest.mark.slow  # drives scripts/rename.py against copies of the tree
+
 ROOT = Path(__file__).resolve().parents[1]
 
 OLD_PACKAGE = "widget_sdf"
