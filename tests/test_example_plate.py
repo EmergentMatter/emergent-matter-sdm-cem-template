@@ -14,6 +14,8 @@ import pytest
 from plate_sdf.plate import PlateParameters, build_plate_part
 from software_defined_matter import validate
 
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture(scope="module")
 def part():

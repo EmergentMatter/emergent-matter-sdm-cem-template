@@ -91,6 +91,7 @@ include = [
 pythonpath = ["examples"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
+markers = ["slow: builds a document or runs a script (seconds each); the fast set is `-m \"not slow\"`"]
 filterwarnings = ["error"]   # per-repo ignores are explicit entries
 
 # ── towncrier: turns changelog.d/ notes into CHANGELOG.md ─────────────────

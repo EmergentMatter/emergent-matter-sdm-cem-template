@@ -19,6 +19,8 @@ from bushing_sdf.bushing import PARAM_FIELDS, build_bushing_part
 from bushing_sdf.parameters import BushingParameters
 from manifest_checks import CHECKS, Case
 
+pytestmark = pytest.mark.slow
+
 CASE = Case(
     Path(__file__).resolve().parents[1] / "examples" / "bushing_sdf" / "cem.toml",
     BushingParameters,
