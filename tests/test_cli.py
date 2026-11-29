@@ -177,7 +177,8 @@ def test_the_recorded_generator_names_no_absolute_path(built):
     for arg in gen["argv"]:
         assert not Path(arg).is_absolute()
         assert not PureWindowsPath(arg).is_absolute()
-    assert str(out.parent) not in json.dumps(gen)
+    # out is <mktemp root>/output/p.sdm; check the root, so a leaked build root is caught too.
+    assert str(out.parent.parent) not in json.dumps(gen)
 
 
 @pytest.fixture
