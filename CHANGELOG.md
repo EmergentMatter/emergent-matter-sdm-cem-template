@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## 1.1.4 (2026-11-30)
+
+### Patch
+
+- New projects lock sdm-core 1.4.0 (was 1.0.0): saving a deeply nested part with numpy values takes well under a second instead of tens of seconds, and schema validation uses the compiled jsonschema-rs validator.
+- Tests that build a document or run a script are marked slow, so `pytest -m "not slow"` is a quick set; the CLI tests share one built document. CLAUDE.md says to run the fast set, and to read the engine's test result in a workspace.
+
 ## 1.1.3 (2026-11-22)
 
 ### Patch
