@@ -75,11 +75,11 @@ Every part in this repo is built through the CEM.
   package's CLI makes a `.sdm`. If a build fails, stop and report the failure
   with its output.
 - After a change, run the fast tests, `uv run pytest -m "not slow"`
-  (`python -m pytest -m "not slow"` where there is no `uv`). In a workspace the
-  engine runs them on every rebuild and the full suite when your turn ends:
-  read the `tests` field of the `rebuild` result and do not run pytest
-  yourself. A new parameter follows the checklist under "Adding a parameter"
-  below.
+  (`python -m pytest -m "not slow"` where there is no `uv`). If the `rebuild`
+  result has a `tests` field, the engine has already run them and runs the
+  full suite when your turn ends, so read that field and do not run pytest
+  yourself. Without that field (an older engine), run them as above. A new
+  parameter follows the checklist under "Adding a parameter" below.
 
 ## What a CEM is, and what it is not
 
@@ -171,10 +171,11 @@ uv run pytest                 # everything, before a pull request
 ```
 
 Without `uv`: `python -m pytest`. The tests that build a document or run a
-script (`test_cli.py`, `test_check_contract.py`, `test_rename_checklist.py` and the example tests) are
-marked `@pytest.mark.slow`; mark a test you add the same way when it takes
-more than a second. The CLI tests share one built document (the `built`
-fixture): build again only when the test needs different values.
+script (`test_cli.py`, `test_check_contract.py`, `test_rename_checklist.py`
+and the example tests) are marked `@pytest.mark.slow`; mark a test you add
+the same way when it takes more than a second. The CLI tests share one built
+document (the `built` fixture): build again only when the test needs
+different values.
 
-No visible windows, no GPU, no network. A CEM's tests should run in under a
-second plus the JAX import.
+No visible windows, no GPU, no network. A CEM's fast tests should run in
+under a second plus the JAX import.
