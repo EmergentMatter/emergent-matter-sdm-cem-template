@@ -74,8 +74,11 @@ Every part in this repo is built through the CEM.
   geometry in a standalone script or notebook with fixed values. Only the
   package's CLI makes a `.sdm`. If a build fails, stop and report the failure
   with its output.
-- Run `uv run pytest` after a change (`python -m pytest` where there is no
-  `uv`). A new parameter follows the checklist under "Adding a parameter"
+- After a change, run the fast tests, `uv run pytest -m "not slow"`
+  (`python -m pytest -m "not slow"` where there is no `uv`). In a workspace the
+  engine runs them on every rebuild and the full suite when your turn ends:
+  read the `tests` field of the `rebuild` result and do not run pytest
+  yourself. A new parameter follows the checklist under "Adding a parameter"
   below.
 
 ## What a CEM is, and what it is not
@@ -163,10 +166,15 @@ inferring one from the prefix.
 ## Tests
 
 ```bash
-uv run pytest
+uv run pytest -m "not slow"   # the fast set, seconds
+uv run pytest                 # everything, before a pull request
 ```
 
-Without `uv`: `python -m pytest`.
+Without `uv`: `python -m pytest`. The tests that build a document or run a
+script (`test_cli.py`, `test_check_contract.py`, `test_rename_checklist.py` and the example tests) are
+marked `@pytest.mark.slow`; mark a test you add the same way when it takes
+more than a second. The CLI tests share one built document (the `built`
+fixture): build again only when the test needs different values.
 
 No visible windows, no GPU, no network. A CEM's tests should run in under a
 second plus the JAX import.

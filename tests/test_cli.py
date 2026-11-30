@@ -18,14 +18,23 @@ import pytest
 from widget_sdf.parameters import WidgetParameters
 from widget_sdf.sdm.cli import MODULE, _coerce, main
 
+pytestmark = pytest.mark.slow
+
 LAUNCH = ["uv", "run", "--frozen", "python", "-m", MODULE]
 
 
-def test_out_and_set_are_both_accepted(tmp_path):
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    """One document, built once, for the tests that only read what a build wrote."""
+    out = tmp_path_factory.mktemp("built") / "output" / "p.sdm"
+    assert main(["--out", str(out), "--set", "d_edge_radius=4"]) == 0
+    return out, json.loads(out.read_text())
+
+
+def test_out_and_set_are_both_accepted(built):
     """The re-emit contract. A CEM with only --set fails inside a subprocess
     where the error surfaces nowhere useful."""
-    out = tmp_path / "p.sdm"
-    assert main(["--out", str(out), "--set", "d_edge_radius=4"]) == 0
+    out, _ = built
     assert out.exists()
 
 
@@ -105,17 +114,16 @@ def test_invalid_parameters_exit_2_with_a_named_cause(tmp_path, capsys):
     assert "edge_radius_below_half_smallest_side" in capsys.readouterr().err
 
 
-def test_the_generator_records_a_command_that_can_be_re_run(tmp_path):
+def test_the_generator_records_a_command_that_can_be_re_run(built):
     """The viewer re-executes exactly this on re-emit. If it does not name a
     real entry point, the part is a dead end."""
-    out = tmp_path / "p.sdm"
-    main(["--out", str(out), "--set", "d_edge_radius=4"])
-    gen = json.loads(out.read_text())["metadata"]["generator"]
+    out, doc = built
+    gen = doc["metadata"]["generator"]
     # `cwd` is relative to the .sdm's folder, the way the viewer resolves it.
     assert gen["argv"] and (out.parent / gen["cwd"]).is_dir()
 
 
-def test_the_recorded_generator_is_idempotent(tmp_path):
+def test_the_recorded_generator_is_idempotent(built):
     """A viewer re-runs the recorded command on every parameter change and
     compares the result against what it asked for. A command that re-SOLVES
     rather than re-renders answers differently every time, the viewer reads
@@ -128,9 +136,7 @@ def test_the_recorded_generator_is_idempotent(tmp_path):
     """
     from widget_sdf.sdm.harness import NON_REPLAYABLE_FLAGS
 
-    out = tmp_path / "p.sdm"
-    assert main(["--out", str(out), "--set", "d_edge_radius=4"]) == 0
-    argv = json.loads(out.read_text())["metadata"]["generator"]["argv"]
+    argv = built[1]["metadata"]["generator"]["argv"]
     assert not (set(argv) & NON_REPLAYABLE_FLAGS), argv
     assert argv[:6] == LAUNCH, "the command must still be re-runnable"
 
@@ -161,16 +167,18 @@ def _generator(tmp_path: Path, *args: str) -> dict:
     return json.loads(out.read_text())["metadata"]["generator"]
 
 
-def test_the_recorded_generator_names_no_absolute_path(tmp_path):
+def test_the_recorded_generator_names_no_absolute_path(built):
     """A committed .sdm is opened on other machines and in sandboxes. A path
     into the builder's venv fails there with 'authoring command not found',
     and the engine appends its own --out, so the recorded one is dropped."""
-    gen = _generator(tmp_path, "--set", "d_edge_radius=4")
+    out, doc = built
+    gen = doc["metadata"]["generator"]
     assert gen["argv"] == [*LAUNCH, "--set", "d_edge_radius=4"]
     for arg in gen["argv"]:
         assert not Path(arg).is_absolute()
         assert not PureWindowsPath(arg).is_absolute()
-    assert str(tmp_path) not in json.dumps(gen)
+    # out is <mktemp root>/output/p.sdm; check the root, so a leaked build root is caught too.
+    assert str(out.parent.parent) not in json.dumps(gen)
 
 
 @pytest.fixture
