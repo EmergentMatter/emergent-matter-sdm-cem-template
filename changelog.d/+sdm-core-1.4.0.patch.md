@@ -1,0 +1,1 @@
+New projects lock sdm-core 1.4.0 (was 1.0.0): saving a deeply nested part with numpy values takes well under a second instead of tens of seconds, and schema validation uses the compiled jsonschema-rs validator.
