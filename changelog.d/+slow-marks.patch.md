@@ -1,1 +1,0 @@
-Tests that build a document or run a script are marked slow, so `pytest -m "not slow"` is a quick set; the CLI tests share one built document. CLAUDE.md says to run the fast set, and to read the engine's test result in a workspace.
