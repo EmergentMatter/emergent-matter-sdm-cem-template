@@ -1,1 +1,0 @@
-The contract and CLI tests pick a design param from `cem.toml` instead of naming the example's `length`, so they hold for a CEM whose parameters differ. `tests/manifest_checks.py` gains `design_param`.
