@@ -11,12 +11,20 @@ caught only by driving a real viewer against a real part.
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path, PureWindowsPath
 
 import pytest
+from manifest_checks import design_param
 
 from widget_sdf.parameters import WidgetParameters
 from widget_sdf.sdm.cli import MODULE, _coerce, main
+
+ROOT = Path(__file__).resolve().parents[1]
+#: One param a person may change, taken from `cem.toml`: these tests must hold for any CEM, so they
+#: never name the example's own `length`.
+FIELD, EMITTED, DEFAULT = design_param(tomllib.loads((ROOT / "cem.toml").read_text())["cem"])
+SET = f"{FIELD}={DEFAULT}"
 
 pytestmark = pytest.mark.slow
 
@@ -27,7 +35,7 @@ LAUNCH = ["uv", "run", "--frozen", "python", "-m", MODULE]
 def built(tmp_path_factory):
     """One document, built once, for the tests that only read what a build wrote."""
     out = tmp_path_factory.mktemp("built") / "output" / "p.sdm"
-    assert main(["--out", str(out), "--set", "d_edge_radius=4"]) == 0
+    assert main(["--out", str(out), "--set", SET]) == 0
     return out, json.loads(out.read_text())
 
 
@@ -39,19 +47,19 @@ def test_out_and_set_are_both_accepted(built):
 
 
 def test_set_accepts_the_name_the_sdm_EMITS(tmp_path):
-    """`d_length` ships in the .sdm as `length`, and the viewer hands the
+    """A field like `d_length` ships in the .sdm as `length`, and the viewer hands the
     emitted name back on re-emit. A CLI that only knows the field name
     refuses every re-emit with `unknown parameter 'length'`."""
     out = tmp_path / "p.sdm"
-    assert main(["--out", str(out), "--set", "length=50"]) == 0
-    assert json.loads(out.read_text())["params"]["length"]["value"] == 50
+    assert main(["--out", str(out), "--set", f"{EMITTED}={DEFAULT}"]) == 0
+    assert json.loads(out.read_text())["params"][EMITTED]["value"] == DEFAULT
 
 
 def test_set_still_accepts_the_field_name(tmp_path):
     """Both spellings, so a human typing the field name is not punished."""
     out = tmp_path / "p.sdm"
-    assert main(["--out", str(out), "--set", "d_length=50"]) == 0
-    assert json.loads(out.read_text())["params"]["length"]["value"] == 50
+    assert main(["--out", str(out), "--set", f"{FIELD}={DEFAULT}"]) == 0
+    assert json.loads(out.read_text())["params"][EMITTED]["value"] == DEFAULT
 
 
 def test_an_int_param_accepts_a_float_encoded_whole_number():
@@ -95,8 +103,8 @@ def test_a_typo_names_the_near_miss(tmp_path, capsys):
     """Turns a typo into a one-line fix instead of a silently ignored
     override that changes nothing."""
     with pytest.raises(SystemExit):
-        main(["--out", str(tmp_path / "p.sdm"), "--set", "x_length=50"])
-    assert "did you mean 'd_length'" in capsys.readouterr().err
+        main(["--out", str(tmp_path / "p.sdm"), "--set", f"x_{EMITTED}={DEFAULT}"])
+    assert f"did you mean {FIELD!r}" in capsys.readouterr().err
 
 
 def test_an_unknown_name_with_no_near_miss_is_still_refused(tmp_path, capsys):
@@ -105,13 +113,23 @@ def test_an_unknown_name_with_no_near_miss_is_still_refused(tmp_path, capsys):
     assert "unknown parameter" in capsys.readouterr().err
 
 
-def test_invalid_parameters_exit_2_with_a_named_cause(tmp_path, capsys):
+def test_invalid_parameters_exit_2_with_a_named_cause(tmp_path, capsys, monkeypatch):
     """A subprocess caller reads STDERR to explain a failure. Printing the
     reason to stdout is why the viewer showed 'authoring failed:' with
     nothing after it."""
-    code = main(["--out", str(tmp_path / "p.sdm"), "--set", "d_edge_radius=15"])
+    import dataclasses
+
+    from widget_sdf import parameters
+
+    params_cls = next(
+        c
+        for c in vars(parameters).values()
+        if dataclasses.is_dataclass(c) and c.__module__ == parameters.__name__
+    )
+    monkeypatch.setattr(params_cls, "validate", lambda self: ["a_rule: forced to fail"])
+    code = main(["--out", str(tmp_path / "p.sdm"), "--set", SET])
     assert code == 2
-    assert "edge_radius_below_half_smallest_side" in capsys.readouterr().err
+    assert "a_rule" in capsys.readouterr().err
 
 
 def test_the_generator_records_a_command_that_can_be_re_run(built):
@@ -144,7 +162,7 @@ def test_the_recorded_generator_is_idempotent(built):
 def test_rebuilding_from_the_recorded_command_reproduces_the_document(tmp_path):
     """The property that actually matters: replay it, get the same geometry."""
     first = tmp_path / "a.sdm"
-    main(["--out", str(first), "--set", "d_edge_radius=4", "--set", "length=50"])
+    main(["--out", str(first), "--set", SET, "--set", f"{EMITTED}={DEFAULT}"])
     doc = json.loads(first.read_text())
     before = {k: v["value"] for k, v in doc["params"].items()}
 
@@ -173,7 +191,7 @@ def test_the_recorded_generator_names_no_absolute_path(built):
     and the engine appends its own --out, so the recorded one is dropped."""
     out, doc = built
     gen = doc["metadata"]["generator"]
-    assert gen["argv"] == [*LAUNCH, "--set", "d_edge_radius=4"]
+    assert gen["argv"] == [*LAUNCH, "--set", SET]
     for arg in gen["argv"]:
         assert not Path(arg).is_absolute()
         assert not PureWindowsPath(arg).is_absolute()

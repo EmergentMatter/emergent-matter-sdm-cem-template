@@ -34,6 +34,21 @@ class Case:
         return tomllib.loads(self.manifest.read_text())["cem"]
 
 
+def design_param(cem: dict[str, Any]) -> tuple[str, str, float]:
+    """`(field, emitted name, default)` of the first float design param `cem.toml` declares.
+
+    The tests that need "some param a person can change" use this instead of naming the
+    example's `length`, which a real CEM does not have. It fails clearly when the CEM declares
+    no float param that is design surface (a role other than `tool` or `derived`)."""
+    for field, spec in cem["params"].items():
+        if spec.get("type") == "float" and spec.get("role") not in ("tool", "derived"):
+            return field, spec.get("emits") or field.split("_", 1)[1], float(spec["default"])
+    raise AssertionError(
+        "cem.toml declares no float design param (role other than tool or derived): "
+        "the tests that change one have nothing to change"
+    )
+
+
 def default_mismatches(cem: dict[str, Any], params_cls: type) -> list[str]:
     """Declared params whose manifest default differs from the dataclass's."""
     instance = params_cls()
