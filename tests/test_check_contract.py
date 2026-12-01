@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import pytest
+from manifest_checks import design_param
 
 pytestmark = pytest.mark.slow
 
@@ -70,9 +71,12 @@ def test_the_templates_built_part_passes_against_its_own_manifest(contract, tmp_
         doc = json.loads(out.read_text())["params"]
     finally:
         out.unlink(missing_ok=True)
-    manifest = tomllib.loads((ROOT / "cem.toml").read_text())["cem"]["params"]
+    cem = tomllib.loads((ROOT / "cem.toml").read_text())["cem"]
+    manifest = cem["params"]
 
     assert doc, "the build shipped no params"
     assert contract.design_params_not_free(doc, manifest) == []
-    doc["length"]["free"] = False
-    assert contract.design_params_not_free(doc, manifest) == ["length"]
+    _field, emitted, _default = design_param(cem)
+    assert emitted in doc, f"the build shipped no {emitted!r}, which cem.toml declares"
+    doc[emitted]["free"] = False
+    assert contract.design_params_not_free(doc, manifest) == [emitted]
