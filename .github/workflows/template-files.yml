@@ -12,4 +12,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: python3 scripts/check_template_files.py --base "origin/${{ github.base_ref }}"
+      # The check that runs is the base branch's own copy, so a pull request cannot change the
+      # rule that judges it.
+      - name: Check the listing and the notes
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          git show "${BASE_REF}:scripts/check_template_files.py" > "${RUNNER_TEMP}/check_template_files.py"
+          python3 "${RUNNER_TEMP}/check_template_files.py" --root "${GITHUB_WORKSPACE}"

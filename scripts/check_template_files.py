@@ -13,6 +13,8 @@ no base to compare with.
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -24,6 +26,21 @@ LISTING = "template-files.toml"
 TEMPLATE_PKG = "widget_sdf"
 UPGRADE_FRAGMENT = ".upgrade.md"
 
+#: The only places an upgrade may write, as the CEM import library enforces them: a template's own
+#: `scripts/` files and the CEM package's `sdm/` folder. Not `.github/`, `.claude/`, `CLAUDE.md`,
+#: `AGENTS.md` or `.mcp.json`: those change what runs with a repository's secrets or what its agent
+#: obeys, so no upgrade may carry them.
+_PART = r"[A-Za-z0-9_][A-Za-z0-9_.-]*"
+ALLOWED = re.compile(rf"(scripts/{_PART}|src/@PKG@/sdm/{_PART})\Z")
+RESERVED = {
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
+
 
 def entries(text: str | None) -> dict[str, dict[str, str]]:
     """`{path in this tree: entry}` for a listing, with `@PKG@` filled in; none without one."""
@@ -31,6 +48,31 @@ def entries(text: str | None) -> dict[str, dict[str, str]]:
         return {}
     found = tomllib.loads(text).get("file", [])
     return {e["path"].replace("@PKG@", TEMPLATE_PKG): e for e in found}
+
+
+def listing_problems(base: dict[str, dict[str, str]], head: dict[str, dict[str, str]]) -> list[str]:
+    """What is wrong with the listing itself: a path an upgrade may not write, or a `renamed_from`
+    that is not a move of a file the previous listing held under the same policy."""
+    found: list[str] = []
+    previous = {(e["path"].replace(TEMPLATE_PKG, "@PKG@"), e.get("policy")) for e in base.values()}
+    for entry in head.values():
+        path = entry["path"]
+        parts = path.split("/")
+        if (
+            not ALLOWED.match(path)
+            or ".." in parts
+            or any(p.split(".", 1)[0].lower() in RESERVED or p.endswith((".", " ")) for p in parts)
+        ):
+            found.append(
+                f"{path}: an upgrade may only write scripts/<file> and src/@PKG@/sdm/<file>"
+            )
+        old = entry.get("renamed_from")
+        if old is not None and (old == path or (old, entry.get("policy")) not in previous):
+            found.append(
+                f"{path}: renamed_from {old!r} is not a file the last listing held, "
+                "with the same policy"
+            )
+    return found
 
 
 def problems(
@@ -41,7 +83,7 @@ def problems(
 ) -> list[str]:
     """What is wrong with `changes`: `(status, path, new path)` for each rename (`R`) or delete
     (`D`) in the diff, against the listing before and after and the fragments the change adds."""
-    found: list[str] = []
+    found: list[str] = listing_problems(base, head)
     has_note = any(f.endswith(UPGRADE_FRAGMENT) for f in fragments)
     for status, old, new in changes:
         if old not in base or base[old].get("policy") != "managed":
@@ -62,31 +104,37 @@ def problems(
     return found
 
 
-def git(*args: str) -> str:
+def git(root: Path, *args: str) -> str:
     done = subprocess.run(
-        ["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True, timeout=120
+        ["git", "-C", str(root), *args], capture_output=True, text=True, check=True, timeout=120
     )
     return done.stdout
 
 
-def show(ref: str, path: str) -> str | None:
+def show(root: Path, ref: str, path: str) -> str | None:
     done = subprocess.run(
-        ["git", "-C", str(ROOT), "show", f"{ref}:{path}"], capture_output=True, text=True
+        ["git", "-C", str(root), "show", f"{ref}:{path}"], capture_output=True, text=True
     )
     return done.stdout if done.returncode == 0 else None
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--base", default="", help="the ref the change is compared with")
+    ap.add_argument(
+        "--base",
+        default=os.environ.get("BASE_REF", ""),
+        help="the ref the change is compared with (default: $BASE_REF)",
+    )
+    ap.add_argument("--root", default=str(ROOT), help="the checkout to check")
     args = ap.parse_args(argv)
+    root = Path(args.root).resolve()
     if not args.base:
         print("no base ref: nothing to compare")
         return 0
-    base = git("merge-base", args.base, "HEAD").strip()
+    base = git(root, "merge-base", args.base, "HEAD").strip()
     changes: list[tuple[str, str, str | None]] = []
     fragments: list[str] = []
-    for line in git("diff", "--name-status", "-M", f"{base}...HEAD").splitlines():
+    for line in git(root, "diff", "--name-status", "-M", f"{base}...HEAD").splitlines():
         status, *paths = line.split("\t")
         if status.startswith("R"):
             changes.append(("R", paths[0], paths[1]))
@@ -94,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             changes.append(("D", paths[0], None))
         if status in ("A", "M") or status.startswith("R"):
             fragments.append(paths[-1])
-    before, after = entries(show(base, LISTING)), entries(show("HEAD", LISTING))
+    before, after = entries(show(root, base, LISTING)), entries(show(root, "HEAD", LISTING))
     wrong = problems(before, after, changes, fragments)
     for line in wrong:
         print(f"error: {line}", file=sys.stderr)

@@ -69,4 +69,27 @@ def test_deleting_a_managed_file_needs_the_note_but_no_entry() -> None:
 def test_moving_a_file_the_listing_does_not_own_is_not_checked() -> None:
     assert checker.problems(BASE, HEAD, [("R", "docs/a.md", "docs/b.md")], []) == []
     seed = {"scripts/a.py": {"path": "scripts/a.py", "policy": "seed-once"}}
-    assert checker.problems(seed, HEAD, MOVED, []) == []
+    seed_head = {"scripts/b.py": {**HEAD["scripts/b.py"], "policy": "seed-once"}}
+    assert checker.problems(seed, seed_head, MOVED, []) == []
+
+
+def test_the_real_listing_passes_its_own_rules() -> None:
+    entries = checker.entries((ROOT / "template-files.toml").read_text(encoding="utf-8"))
+    assert checker.listing_problems(entries, entries) == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [".github/workflows/x.yml", "CLAUDE.md", "AGENTS.md", ".mcp.json", ".claude/a.json",
+     "scripts/con.py", "scripts/a/b.py", "scripts/.git", "pyproject.toml"],
+)  # fmt: skip
+def test_a_listing_may_not_name_a_file_outside_the_allowed_places(path: str) -> None:
+    head = {path: {"path": path, "policy": "managed"}}
+    assert any("may only write" in p for p in checker.listing_problems({}, head))
+
+
+def test_renamed_from_must_name_a_file_the_last_listing_held_with_the_same_policy() -> None:
+    seed_old = {"scripts/a.py": {"path": "scripts/a.py", "policy": "seed-once"}}
+    assert checker.listing_problems(seed_old, HEAD) != []  # managed entry, seed-once original
+    assert checker.listing_problems({}, HEAD) != []  # not in the last listing at all
+    assert checker.listing_problems(BASE, HEAD) == []
