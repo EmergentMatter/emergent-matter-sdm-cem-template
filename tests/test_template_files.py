@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
+import os
 import tomllib
 from pathlib import Path
 from types import ModuleType
@@ -106,3 +109,27 @@ def test_renamed_from_may_not_name_another_entry_still_in_the_listing() -> None:
         },
     }
     assert checker.listing_problems(base, head) != []
+
+
+CASES_FILE = ROOT / "tests" / "listing_cases.json"
+#: Change this with the fixture, in both repositories.
+CASES_SHA256 = "1f9477b8a63c36a46f17045641ac5e7652ed2ea2c1dfaacb0cbd648bfbd7facd"
+
+
+@pytest.mark.parametrize(
+    "case", json.loads(CASES_FILE.read_text(encoding="utf-8")), ids=lambda c: c["name"]
+)
+def test_the_check_gives_the_same_answer_as_the_import_library(case: dict[str, object]) -> None:
+    assert (checker.syntax_problems(str(case["listing"])) == []) is case["accept"]
+
+
+def test_the_cases_are_the_ones_the_import_library_runs() -> None:
+    assert hashlib.sha256(CASES_FILE.read_bytes()).hexdigest() == CASES_SHA256
+    other = os.environ.get("SDM_ENGINE_CHECKOUT")
+    if other:
+        copy = Path(other) / "tests/cem_import/listing_cases.json"
+        assert copy.read_bytes() == CASES_FILE.read_bytes()
+
+
+def test_the_real_listing_has_no_syntax_problems() -> None:
+    assert checker.syntax_problems((ROOT / "template-files.toml").read_text("utf-8")) == []

@@ -1,0 +1,112 @@
+[
+ {
+  "name": "a script is accepted",
+  "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n",
+  "accept": true
+ },
+ {
+  "name": "a package sdm file is accepted",
+  "listing": "[[file]]\npath = \"src/@PKG@/sdm/harness.py\"\npolicy = \"managed\"\n",
+  "accept": true
+ },
+ {
+  "name": "seed-once is accepted",
+  "listing": "[[file]]\npath = \"src/@PKG@/sdm/cli.py\"\npolicy = \"seed-once\"\n",
+  "accept": true
+ },
+ {
+  "name": "a rename is accepted",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": true
+ },
+ {
+  "name": "an empty listing is accepted",
+  "listing": "",
+  "accept": true
+ },
+ {
+  "name": "a path listed twice is refused",
+  "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n[[file]]\npath = \"scripts/a.py\"\npolicy = \"seed-once\"\n",
+  "accept": false
+ },
+ {
+  "name": "an unknown policy is refused",
+  "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"merge\"\n",
+  "accept": false
+ },
+ {
+  "name": "a missing policy is refused",
+  "listing": "[[file]]\npath = \"scripts/a.py\"\n",
+  "accept": false
+ },
+ {
+  "name": "a workflow path is refused",
+  "listing": "[[file]]\npath = \".github/workflows/x.yml\"\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "CLAUDE.md is refused",
+  "listing": "[[file]]\npath = \"CLAUDE.md\"\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a path with .. is refused",
+  "listing": "[[file]]\npath = \"scripts/../x.py\"\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a nested script is refused",
+  "listing": "[[file]]\npath = \"scripts/sub/x.py\"\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a Windows reserved name is refused",
+  "listing": "[[file]]\npath = \"scripts/con.py\"\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a trailing dot is refused",
+  "listing": "[[file]]\npath = \"scripts/a.\"\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a renamed_from outside the places is refused",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \".github/workflows/x.yml\"\n",
+  "accept": false
+ },
+ {
+  "name": "a renamed_from with .. is refused",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"../x\"\n",
+  "accept": false
+ },
+ {
+  "name": "a reserved renamed_from is refused",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/nul\"\n",
+  "accept": false
+ },
+ {
+  "name": "a non-string path is refused",
+  "listing": "[[file]]\npath = 3\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a missing path is refused",
+  "listing": "[[file]]\npolicy = \"managed\"\n",
+  "accept": false
+ },
+ {
+  "name": "a file that is not a list is refused",
+  "listing": "file = 3\n",
+  "accept": false
+ },
+ {
+  "name": "an entry that is not a table is refused",
+  "listing": "file = [\"x\"]\n",
+  "accept": false
+ },
+ {
+  "name": "invalid TOML is refused",
+  "listing": "[[file\n",
+  "accept": false
+ }
+]

@@ -50,6 +50,48 @@ def entries(text: str | None) -> dict[str, dict[str, str]]:
     return {e["path"].replace("@PKG@", TEMPLATE_PKG): e for e in found}
 
 
+def _writable(path: object) -> bool:
+    if not isinstance(path, str) or not ALLOWED.match(path):
+        return False
+    parts = path.split("/")
+    return not (
+        ".." in parts
+        or any(p.split(".", 1)[0].lower() in RESERVED or p.endswith((".", " ")) for p in parts)
+    )
+
+
+def syntax_problems(text: str) -> list[str]:
+    """What the CEM import library would refuse in this listing, whatever the base: invalid TOML,
+    an entry that is not a table, a policy other than managed/seed-once, a path or a `renamed_from`
+    outside the places an upgrade may write, and a path listed twice. The library's own parser
+    refuses exactly these, so a listing that passes here cannot make every update fail."""
+    try:
+        raw = tomllib.loads(text).get("file", [])
+    except tomllib.TOMLDecodeError as exc:
+        return [f"{LISTING} is not valid TOML: {exc}"]
+    if not isinstance(raw, list):
+        return [f"{LISTING}: `file` must be a list of tables"]
+    found: list[str] = []
+    seen: set[object] = set()
+    for i, item in enumerate(raw, 1):
+        if not isinstance(item, dict):
+            found.append(f"{LISTING} entry {i}: not a table")
+            continue
+        path, old = item.get("path"), item.get("renamed_from")
+        if item.get("policy") not in ("managed", "seed-once"):
+            found.append(f"{LISTING} entry {i}: policy must be managed or seed-once")
+        if not _writable(path):
+            found.append(f"{LISTING} entry {i}: {path!r} is not a file an upgrade may write")
+        if old is not None and not _writable(old):
+            found.append(
+                f"{LISTING} entry {i}: renamed_from {old!r} is not a file an upgrade may write"
+            )
+        if path in seen:
+            found.append(f"{LISTING}: {path!r} is listed twice")
+        seen.add(path)
+    return found
+
+
 def listing_problems(base: dict[str, dict[str, str]], head: dict[str, dict[str, str]]) -> list[str]:
     """What is wrong with the listing itself: a path an upgrade may not write, or a `renamed_from`
     that is not a move of a file the previous listing held under the same policy."""
@@ -146,7 +188,13 @@ def main(argv: list[str] | None = None) -> int:
             changes.append(("D", paths[0], None))
         if status in ("A", "M") or status.startswith("R"):
             fragments.append(paths[-1])
-    before, after = entries(show(root, base, LISTING)), entries(show(root, "HEAD", LISTING))
+    head_text = show(root, "HEAD", LISTING)
+    broken = syntax_problems(head_text) if head_text is not None else []
+    for line in broken:
+        print(f"error: {line}", file=sys.stderr)
+    if broken:
+        return 1
+    before, after = entries(show(root, base, LISTING)), entries(head_text)
     wrong = problems(before, after, changes, fragments)
     for line in wrong:
         print(f"error: {line}", file=sys.stderr)

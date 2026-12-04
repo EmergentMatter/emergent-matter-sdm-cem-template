@@ -503,6 +503,7 @@ def main(argv: list[str] | None = None) -> int:
         "template-files.toml",
         "scripts/check_template_files.py",
         "tests/test_template_files.py",
+        "tests/listing_cases.json",
         ".github/workflows/template-files.yml",
     ):
         owned = ROOT / name

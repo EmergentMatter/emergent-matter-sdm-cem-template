@@ -266,6 +266,7 @@ def test_the_templates_own_upgrade_listing_and_its_check_are_removed(tmp_path: P
         "template-files.toml",
         "scripts/check_template_files.py",
         "tests/test_template_files.py",
+        "tests/listing_cases.json",
         ".github/workflows/template-files.yml",
     ):
         assert not (dst / name).exists(), name
