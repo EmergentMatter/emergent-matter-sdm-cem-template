@@ -93,30 +93,38 @@ def syntax_problems(text: str) -> list[str]:
 
 
 def listing_problems(base: dict[str, dict[str, str]], head: dict[str, dict[str, str]]) -> list[str]:
-    """What is wrong with the listing itself: a path an upgrade may not write, or a `renamed_from`
-    that is not a move of a file the previous listing held under the same policy."""
+    """What is wrong with the listing change from `base` to `head`.
+
+    An entry's `renamed_from` stays in the listing for good, so the rule that it moves a file the
+    previous listing held under the same policy is applied only to an entry that is new or whose
+    policy or `renamed_from` changed; an unchanged one was checked when it was added. Every entry,
+    changed or not, may not rename itself or another entry of this listing."""
     found: list[str] = []
     previous = {(e["path"].replace(TEMPLATE_PKG, "@PKG@"), e.get("policy")) for e in base.values()}
-    for entry in head.values():
+    paths = {e["path"] for e in head.values()}
+    for key, entry in head.items():
         path = entry["path"]
-        parts = path.split("/")
-        if (
-            not ALLOWED.match(path)
-            or ".." in parts
-            or any(p.split(".", 1)[0].lower() in RESERVED or p.endswith((".", " ")) for p in parts)
-        ):
+        if not _writable(path):
             found.append(
                 f"{path}: an upgrade may only write scripts/<file> and src/@PKG@/sdm/<file>"
             )
         old = entry.get("renamed_from")
-        if old is not None and (
-            old == path
-            or old in {e["path"] for e in head.values()}
-            or (old, entry.get("policy")) not in previous
-        ):
+        if old is None:
+            continue
+        before = base.get(key)
+        unchanged = (
+            before is not None
+            and before.get("renamed_from") == old
+            and before.get("policy") == entry.get("policy")
+        )
+        if old == path or old in paths:
+            found.append(
+                f"{path}: renamed_from {old!r} names this entry or another one of the listing"
+            )
+        elif not unchanged and (old, entry.get("policy")) not in previous:
             found.append(
                 f"{path}: renamed_from {old!r} is not a file the last listing held, "
-                "with the same policy, and not another entry of this listing"
+                "with the same policy"
             )
     return found
 

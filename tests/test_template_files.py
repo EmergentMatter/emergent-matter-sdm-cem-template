@@ -113,19 +113,21 @@ def test_renamed_from_may_not_name_another_entry_still_in_the_listing() -> None:
 
 CASES_FILE = ROOT / "tests" / "listing_cases.json"
 #: Change this with the fixture, in both repositories.
-CASES_SHA256 = "3715e609c9784e1e5a787330fb4c9c39aff33895de4cc1be0e2d69bb72232722"
+CASES_SHA256 = "055e5889c84435d5df1618f4d149313b53cb00019605a9fb93076c1cf1249963"
 
 
 @pytest.mark.parametrize(
     "case", json.loads(CASES_FILE.read_text(encoding="utf-8")), ids=lambda c: c["name"]
 )
 def check_accepts(case: dict[str, object]) -> bool:
-    """The listing alone, or (with a `previous`) as a change from the previous listing."""
-    text, previous = str(case["listing"]), case["previous"]
-    found = checker.syntax_problems(text)
-    if previous is not None:
-        found += checker.listing_problems(checker.entries(str(previous)), checker.entries(text))
-    return found == []
+    """The listing as a change from the last of the earlier listings (the base branch's)."""
+    history = [str(text) for text in case["history"]]  # type: ignore[attr-defined]
+    text = str(case["listing"])
+    base = checker.entries(history[-1]) if history else {}
+    return (
+        checker.syntax_problems(text) == []
+        and checker.listing_problems(base, checker.entries(text)) == []
+    )
 
 
 @pytest.mark.parametrize(
@@ -145,3 +147,10 @@ def test_the_cases_are_the_ones_the_import_library_runs() -> None:
 
 def test_the_real_listing_has_no_syntax_problems() -> None:
     assert checker.syntax_problems((ROOT / "template-files.toml").read_text("utf-8")) == []
+
+
+def test_an_unchanged_rename_entry_passes_whatever_the_base_no_longer_lists() -> None:
+    entry = {"path": "scripts/b.py", "policy": "managed", "renamed_from": "scripts/a.py"}
+    base = {"scripts/b.py": entry}  # the old path left the listing when the rename shipped
+    assert checker.listing_problems(base, {"scripts/b.py": dict(entry)}) == []
+    assert checker.listing_problems({}, {"scripts/b.py": dict(entry)}) != []  # new: checked
