@@ -258,6 +258,19 @@ def test_the_rename_script_also_removes_its_own_test_file(tmp_path: Path) -> Non
     assert not (dst / "tests" / "test_rename_checklist.py").exists()
 
 
+def test_the_templates_own_upgrade_listing_and_its_check_are_removed(tmp_path: Path) -> None:
+    """An upgrade reads the listing from the template's release, so a CEM carries no copy of it,
+    and no check or workflow that guards it."""
+    dst, *_ = _renamed_copy(tmp_path)
+    for name in (
+        "template-files.toml",
+        "scripts/check_template_files.py",
+        "tests/test_template_files.py",
+        ".github/workflows/template-files.yml",
+    ):
+        assert not (dst / name).exists(), name
+
+
 def test_no_reference_to_the_old_package_name_survives_the_rename(tmp_path: Path) -> None:
     """A leftover here names exactly the location `scripts/rename.py`
     does not actually cover."""

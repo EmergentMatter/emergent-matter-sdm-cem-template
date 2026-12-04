@@ -1,0 +1,42 @@
+# The files this template owns, and what an upgrade does with each. Read by the CEM upgrade
+# library (`sdm-cem-import`: `em-cem update` and the in-product update), which compares a CEM's
+# copy with the release it was made from and the release it is moving to.
+#
+#   path          relative to the repository root. `@PKG@` stands for the CEM's package name.
+#   policy        "managed": a three-way merge brings each release's change into the CEM and keeps
+#                 the CEM's own edits. "seed-once": written when a CEM is made, then the CEM's own;
+#                 an upgrade never changes it.
+#   renamed_from  optional. The path this file had in an earlier release. An upgrade moves a CEM's
+#                 copy of the old path here. A change that sets this also needs an `upgrade`
+#                 fragment in changelog.d/ that says what moved (scripts/check_template_files.py).
+#
+# A file is not listed here unless an upgrade should treat it. This file is for the template's own
+# repository: `scripts/rename.py` removes it from a new CEM.
+
+[[file]]
+path = "scripts/check_contract.py"
+policy = "managed"
+
+[[file]]
+path = "scripts/doctor.py"
+policy = "managed"
+
+[[file]]
+path = "scripts/bootstrap.py"
+policy = "managed"
+
+[[file]]
+path = "scripts/changeset.py"
+policy = "managed"
+
+[[file]]
+path = "src/@PKG@/sdm/harness.py"
+policy = "managed"
+
+[[file]]
+path = "src/@PKG@/sdm/cli.py"
+policy = "seed-once"
+
+[[file]]
+path = "src/@PKG@/sdm/assembly.py"
+policy = "seed-once"

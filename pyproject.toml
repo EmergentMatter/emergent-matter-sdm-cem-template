@@ -96,9 +96,9 @@ filterwarnings = ["error"]   # per-repo ignores are explicit entries
 
 # ── towncrier: turns changelog.d/ notes into CHANGELOG.md ─────────────────
 #
-# One fragment type per bump level the release workflow understands.
-# compute_bump.py recognizes major, minor, and patch, and exits 1 on
-# anything else, so a type added here has no meaning downstream.
+# One fragment type per bump level the release workflow understands:
+# compute_bump.py recognizes major, minor, and patch. `upgrade` is the one
+# type that is a note and not a level.
 [tool.towncrier]
 directory = "changelog.d"          # where `uv run scripts/changeset.py` writes notes
 filename = "CHANGELOG.md"
@@ -124,6 +124,13 @@ showcontent = true
 [[tool.towncrier.type]]
 directory = "patch"
 name = "Patch"
+showcontent = true
+
+# Not a bump level: a note for the people upgrading a CEM from an earlier release, such as a managed
+# file that moved. A release needs a major, minor or patch fragment beside it.
+[[tool.towncrier.type]]
+directory = "upgrade"
+name = "Upgrade notes"
 showcontent = true
 
 # ── em-release: tells sync_version.py every place the version string lives ──
