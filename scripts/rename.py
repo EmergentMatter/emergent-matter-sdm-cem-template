@@ -497,6 +497,20 @@ def main(argv: list[str] | None = None) -> int:
         checklist_path.unlink()
         print(f"Removed {checklist_path.relative_to(ROOT)}: nothing left for it to drive.")
 
+    # The listing of what an upgrade merges into a CEM, the check that guards it, its tests and its
+    # workflow are the template's own: a CEM reads the listing from the release it upgrades to.
+    for name in (
+        "template-files.toml",
+        "scripts/check_template_files.py",
+        "tests/test_template_files.py",
+        "tests/listing_cases.json",
+        ".github/workflows/template-files.yml",
+    ):
+        owned = ROOT / name
+        if owned.exists():
+            owned.unlink()
+            print(f"Removed {name}: it belongs to the template's own releases.")
+
     print(
         "\nNext, in docs/building-a-cem.md:\n"
         "  1. wire up release control (.github/CODEOWNERS)\n"
