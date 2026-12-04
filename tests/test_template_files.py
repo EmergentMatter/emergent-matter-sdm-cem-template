@@ -93,3 +93,16 @@ def test_renamed_from_must_name_a_file_the_last_listing_held_with_the_same_polic
     assert checker.listing_problems(seed_old, HEAD) != []  # managed entry, seed-once original
     assert checker.listing_problems({}, HEAD) != []  # not in the last listing at all
     assert checker.listing_problems(BASE, HEAD) == []
+
+
+def test_renamed_from_may_not_name_another_entry_still_in_the_listing() -> None:
+    base = {"scripts/a.py": {"path": "scripts/a.py", "policy": "managed"}}
+    head = {
+        "scripts/a.py": {"path": "scripts/a.py", "policy": "managed"},
+        "scripts/b.py": {
+            "path": "scripts/b.py",
+            "policy": "managed",
+            "renamed_from": "scripts/a.py",
+        },
+    }
+    assert checker.listing_problems(base, head) != []

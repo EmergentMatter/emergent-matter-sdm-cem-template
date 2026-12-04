@@ -67,10 +67,14 @@ def listing_problems(base: dict[str, dict[str, str]], head: dict[str, dict[str, 
                 f"{path}: an upgrade may only write scripts/<file> and src/@PKG@/sdm/<file>"
             )
         old = entry.get("renamed_from")
-        if old is not None and (old == path or (old, entry.get("policy")) not in previous):
+        if old is not None and (
+            old == path
+            or old in {e["path"] for e in head.values()}
+            or (old, entry.get("policy")) not in previous
+        ):
             found.append(
                 f"{path}: renamed_from {old!r} is not a file the last listing held, "
-                "with the same policy"
+                "with the same policy, and not another entry of this listing"
             )
     return found
 
