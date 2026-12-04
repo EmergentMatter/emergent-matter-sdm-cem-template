@@ -2,111 +2,193 @@
  {
   "name": "a script is accepted",
   "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n",
-  "accept": true
+  "accept": true,
+  "previous": null
  },
  {
   "name": "a package sdm file is accepted",
   "listing": "[[file]]\npath = \"src/@PKG@/sdm/harness.py\"\npolicy = \"managed\"\n",
-  "accept": true
+  "accept": true,
+  "previous": null
  },
  {
   "name": "seed-once is accepted",
   "listing": "[[file]]\npath = \"src/@PKG@/sdm/cli.py\"\npolicy = \"seed-once\"\n",
-  "accept": true
+  "accept": true,
+  "previous": null
  },
  {
   "name": "a rename is accepted",
   "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
-  "accept": true
+  "accept": true,
+  "previous": null
  },
  {
   "name": "an empty listing is accepted",
   "listing": "",
-  "accept": true
+  "accept": true,
+  "previous": null
  },
  {
   "name": "a path listed twice is refused",
   "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n[[file]]\npath = \"scripts/a.py\"\npolicy = \"seed-once\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "an unknown policy is refused",
   "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"merge\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a missing policy is refused",
   "listing": "[[file]]\npath = \"scripts/a.py\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a workflow path is refused",
   "listing": "[[file]]\npath = \".github/workflows/x.yml\"\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "CLAUDE.md is refused",
   "listing": "[[file]]\npath = \"CLAUDE.md\"\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a path with .. is refused",
   "listing": "[[file]]\npath = \"scripts/../x.py\"\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a nested script is refused",
   "listing": "[[file]]\npath = \"scripts/sub/x.py\"\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a Windows reserved name is refused",
   "listing": "[[file]]\npath = \"scripts/con.py\"\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a trailing dot is refused",
   "listing": "[[file]]\npath = \"scripts/a.\"\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a renamed_from outside the places is refused",
   "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \".github/workflows/x.yml\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a renamed_from with .. is refused",
   "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"../x\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a reserved renamed_from is refused",
   "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/nul\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a non-string path is refused",
   "listing": "[[file]]\npath = 3\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a missing path is refused",
   "listing": "[[file]]\npolicy = \"managed\"\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "a file that is not a list is refused",
   "listing": "file = 3\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "an entry that is not a table is refused",
   "listing": "file = [\"x\"]\n",
-  "accept": false
+  "accept": false,
+  "previous": null
  },
  {
   "name": "invalid TOML is refused",
   "listing": "[[file\n",
-  "accept": false
+  "accept": false,
+  "previous": null
+ },
+ {
+  "name": "scripts/x.py is accepted",
+  "listing": "[[file]]\npath = \"scripts/x.py\"\npolicy = \"managed\"\n",
+  "accept": true,
+  "previous": null
+ },
+ {
+  "name": "scripts/.git is refused",
+  "listing": "[[file]]\npath = \"scripts/.git\"\npolicy = \"managed\"\n",
+  "accept": false,
+  "previous": null
+ },
+ {
+  "name": "scripts/../x is refused",
+  "listing": "[[file]]\npath = \"scripts/../x\"\npolicy = \"managed\"\n",
+  "accept": false,
+  "previous": null
+ },
+ {
+  "name": "scripts/x. is refused",
+  "listing": "[[file]]\npath = \"scripts/x.\"\npolicy = \"managed\"\n",
+  "accept": false,
+  "previous": null
+ },
+ {
+  "name": "a same-policy rename passes",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": true,
+  "previous": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
+ },
+ {
+  "name": "a same-policy seed-once rename passes",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"seed-once\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": true,
+  "previous": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"seed-once\"\n"
+ },
+ {
+  "name": "a different-policy rename fails",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": false,
+  "previous": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"seed-once\"\n"
+ },
+ {
+  "name": "an old path missing from the previous listing fails",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": false,
+  "previous": "[[file]]\npath = \"scripts/z.py\"\npolicy = \"managed\"\n"
+ },
+ {
+  "name": "a rename of itself fails",
+  "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": false,
+  "previous": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
+ },
+ {
+  "name": "a rename naming another entry of the same listing fails",
+  "listing": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": false,
+  "previous": "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
  }
 ]

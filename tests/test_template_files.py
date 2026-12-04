@@ -113,14 +113,26 @@ def test_renamed_from_may_not_name_another_entry_still_in_the_listing() -> None:
 
 CASES_FILE = ROOT / "tests" / "listing_cases.json"
 #: Change this with the fixture, in both repositories.
-CASES_SHA256 = "1f9477b8a63c36a46f17045641ac5e7652ed2ea2c1dfaacb0cbd648bfbd7facd"
+CASES_SHA256 = "3715e609c9784e1e5a787330fb4c9c39aff33895de4cc1be0e2d69bb72232722"
+
+
+@pytest.mark.parametrize(
+    "case", json.loads(CASES_FILE.read_text(encoding="utf-8")), ids=lambda c: c["name"]
+)
+def check_accepts(case: dict[str, object]) -> bool:
+    """The listing alone, or (with a `previous`) as a change from the previous listing."""
+    text, previous = str(case["listing"]), case["previous"]
+    found = checker.syntax_problems(text)
+    if previous is not None:
+        found += checker.listing_problems(checker.entries(str(previous)), checker.entries(text))
+    return found == []
 
 
 @pytest.mark.parametrize(
     "case", json.loads(CASES_FILE.read_text(encoding="utf-8")), ids=lambda c: c["name"]
 )
 def test_the_check_gives_the_same_answer_as_the_import_library(case: dict[str, object]) -> None:
-    assert (checker.syntax_problems(str(case["listing"])) == []) is case["accept"]
+    assert check_accepts(case) is case["accept"]
 
 
 def test_the_cases_are_the_ones_the_import_library_runs() -> None:
