@@ -18,13 +18,14 @@ import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 LISTING = "template-files.toml"
 #: The package name the template's own tree uses where the listing says `@PKG@`.
 TEMPLATE_PKG = "widget_sdf"
-UPGRADE_FRAGMENT = ".upgrade.md"
+#: A towncrier fragment that is an upgrade note: `<name>.upgrade.md`, with an optional counter.
+UPGRADE_NOTE = re.compile(r"[^./][^/]*\.upgrade(\.\d+)?\.md\Z")
 
 #: The only places an upgrade may write, as the CEM import library enforces them: a template's own
 #: `scripts/` files and the CEM package's `sdm/` folder. Not `.github/`, `.claude/`, `CLAUDE.md`,
@@ -63,7 +64,8 @@ def _writable(path: object) -> bool:
 def syntax_problems(text: str) -> list[str]:
     """What the CEM import library would refuse in this listing, whatever the base: invalid TOML,
     an entry that is not a table, a policy other than managed/seed-once, a path or a `renamed_from`
-    outside the places an upgrade may write, and a path listed twice. The library's own parser
+    outside the places an upgrade may write, a path listed twice, and a `renamed_from` claimed by
+    two entries. The library's own parser
     refuses exactly these, so a listing that passes here cannot make every update fail."""
     try:
         raw = tomllib.loads(text).get("file", [])
@@ -73,6 +75,7 @@ def syntax_problems(text: str) -> list[str]:
         return [f"{LISTING}: `file` must be a list of tables"]
     found: list[str] = []
     seen: set[object] = set()
+    sources: set[object] = set()
     for i, item in enumerate(raw, 1):
         if not isinstance(item, dict):
             found.append(f"{LISTING} entry {i}: not a table")
@@ -89,6 +92,9 @@ def syntax_problems(text: str) -> list[str]:
         if path in seen:
             found.append(f"{LISTING}: {path!r} is listed twice")
         seen.add(path)
+        if old is not None and old in sources:
+            found.append(f"{LISTING} entry {i}: renamed_from {old!r} is claimed by two entries")
+        sources.add(old)
     return found
 
 
@@ -129,19 +135,37 @@ def listing_problems(base: dict[str, dict[str, str]], head: dict[str, dict[str, 
     return found
 
 
+def upgrade_notes(fragments: list[str], notes_dir: str) -> list[str]:
+    """The upgrade notes among `fragments`: files directly in the towncrier directory whose name
+    is a fragment name of the `upgrade` type. The same name anywhere else is not a note."""
+    where = PurePosixPath(notes_dir)
+    return [
+        f
+        for f in fragments
+        if PurePosixPath(f).parent == where and UPGRADE_NOTE.match(PurePosixPath(f).name)
+    ]
+
+
 def problems(
     base: dict[str, dict[str, str]],
     head: dict[str, dict[str, str]],
     changes: list[tuple[str, str, str | None]],
     fragments: list[str],
+    notes_dir: str = "changelog.d",
 ) -> list[str]:
     """What is wrong with `changes`: `(status, path, new path)` for each rename (`R`) or delete
-    (`D`) in the diff, against the listing before and after and the fragments the change adds."""
+    (`D`) in the diff, against the listing before and after and the fragments the change adds.
+
+    A listed file that moves, under either policy, needs `renamed_from` on its new entry: without
+    it an update writes the template's copy at the new path and leaves the project's own behind.
+    Only a managed file's move or deletion needs an upgrade note (`notes_dir` is the towncrier
+    directory): a seed-once file is the project's, and its content moves with it."""
     found: list[str] = listing_problems(base, head)
-    has_note = any(f.endswith(UPGRADE_FRAGMENT) for f in fragments)
+    has_note = bool(upgrade_notes(fragments, notes_dir))
     for status, old, new in changes:
-        if old not in base or base[old].get("policy") != "managed":
+        if old not in base:
             continue
+        managed = base[old].get("policy") == "managed"
         if status == "R":
             assert new is not None
             if head.get(new, {}).get("renamed_from", "").replace("@PKG@", TEMPLATE_PKG) != old:
@@ -149,10 +173,10 @@ def problems(
                     f'{old} moved to {new}: add `renamed_from = "{old}"` to the entry for {new} '
                     f"in {LISTING}"
                 )
-        if not has_note:
+        if managed and not has_note:
             what = f"moved to {new}" if status == "R" else "was deleted"
             found.append(
-                f"{old} {what}: add a changelog.d/<name>{UPGRADE_FRAGMENT} fragment that says what "
+                f"{old} {what}: add a {notes_dir}/<name>.upgrade.md fragment that says what "
                 "a CEM has to do about it"
             )
     return found
@@ -170,6 +194,17 @@ def show(root: Path, ref: str, path: str) -> str | None:
         ["git", "-C", str(root), "show", f"{ref}:{path}"], capture_output=True, text=True
     )
     return done.stdout if done.returncode == 0 else None
+
+
+def towncrier_directory(text: str | None) -> str | None:
+    """The fragment directory `[tool.towncrier]` names, relative to the repository root."""
+    if text is None:
+        return None
+    try:
+        found = tomllib.loads(text).get("tool", {}).get("towncrier", {}).get("directory")
+    except tomllib.TOMLDecodeError:
+        return None
+    return found if isinstance(found, str) and found else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -197,13 +232,17 @@ def main(argv: list[str] | None = None) -> int:
         if status in ("A", "M") or status.startswith("R"):
             fragments.append(paths[-1])
     head_text = show(root, "HEAD", LISTING)
+    notes_dir = towncrier_directory(show(root, "HEAD", "pyproject.toml"))
+    if notes_dir is None:
+        print("error: pyproject.toml has no [tool.towncrier] directory", file=sys.stderr)
+        return 1
     broken = syntax_problems(head_text) if head_text is not None else []
     for line in broken:
         print(f"error: {line}", file=sys.stderr)
     if broken:
         return 1
     before, after = entries(show(root, base, LISTING)), entries(head_text)
-    wrong = problems(before, after, changes, fragments)
+    wrong = problems(before, after, changes, fragments, notes_dir)
     for line in wrong:
         print(f"error: {line}", file=sys.stderr)
     return 1 if wrong else 0

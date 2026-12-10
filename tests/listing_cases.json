@@ -223,5 +223,13 @@
   "history": [],
   "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
   "accept": false
+ },
+ {
+  "name": "two entries claiming the same renamed_from fail",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n[[file]]\npath = \"scripts/c.py\"\npolicy = \"managed\"\nrenamed_from = \"scripts/a.py\"\n",
+  "accept": false,
+  "history": [
+   "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
+  ]
  }
 ]
