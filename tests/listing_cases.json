@@ -231,5 +231,21 @@
   "history": [
    "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
   ]
+ },
+ {
+  "name": "a renamed_from that is not a string is refused",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = [\"scripts/a.py\"]\n",
+  "accept": false,
+  "history": [
+   "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
+  ]
+ },
+ {
+  "name": "a renamed_from that is a table is refused",
+  "listing": "[[file]]\npath = \"scripts/b.py\"\npolicy = \"managed\"\nrenamed_from = { x = 1 }\n[[file]]\npath = \"scripts/c.py\"\npolicy = \"managed\"\nrenamed_from = { x = 1 }\n",
+  "accept": false,
+  "history": [
+   "[[file]]\npath = \"scripts/a.py\"\npolicy = \"managed\"\n"
+  ]
  }
 ]

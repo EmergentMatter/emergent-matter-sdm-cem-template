@@ -131,7 +131,7 @@ def test_renamed_from_may_not_name_another_entry_still_in_the_listing() -> None:
 
 CASES_FILE = ROOT / "tests" / "listing_cases.json"
 #: Change this with the fixture, in both repositories.
-CASES_SHA256 = "9b86ec8400f29e9b33bb4cba02cfe6b956b1098f9364894401d4a6694f9d7f0c"
+CASES_SHA256 = "825dedeb9314ada04a5cb641cc79c58aa6b4c0008d6a6b7a897b3358e450ddf2"
 
 
 @pytest.mark.parametrize(

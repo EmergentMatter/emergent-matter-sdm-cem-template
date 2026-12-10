@@ -74,8 +74,8 @@ def syntax_problems(text: str) -> list[str]:
     if not isinstance(raw, list):
         return [f"{LISTING}: `file` must be a list of tables"]
     found: list[str] = []
-    seen: set[object] = set()
-    sources: set[object] = set()
+    seen: set[str] = set()
+    sources: set[str] = set()
     for i, item in enumerate(raw, 1):
         if not isinstance(item, dict):
             found.append(f"{LISTING} entry {i}: not a table")
@@ -89,12 +89,14 @@ def syntax_problems(text: str) -> list[str]:
             found.append(
                 f"{LISTING} entry {i}: renamed_from {old!r} is not a file an upgrade may write"
             )
-        if path in seen:
+        if isinstance(path, str) and path in seen:
             found.append(f"{LISTING}: {path!r} is listed twice")
-        seen.add(path)
-        if old is not None and old in sources:
+        if isinstance(path, str):
+            seen.add(path)
+        if isinstance(old, str) and old in sources:
             found.append(f"{LISTING} entry {i}: renamed_from {old!r} is claimed by two entries")
-        sources.add(old)
+        if isinstance(old, str):
+            sources.add(old)
     return found
 
 
