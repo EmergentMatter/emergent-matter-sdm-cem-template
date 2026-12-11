@@ -1,0 +1,28 @@
+# The template's own check, not a CEM's: scripts/rename.py removes it from a new CEM.
+name: Template files
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  template-files:
+    name: template-files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # The check that runs is the base branch's own copy, so a pull request cannot change the
+      # rule that judges it. The pull request's own copy is used only when the base branch has no
+      # such file yet: that fallback exists for the pull request that introduces the check.
+      - name: Check the listing and the notes
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          script="${RUNNER_TEMP}/check_template_files.py"
+          if git cat-file -e "${BASE_REF}:scripts/check_template_files.py" 2>/dev/null; then
+            git show "${BASE_REF}:scripts/check_template_files.py" > "${script}"
+          else
+            cp scripts/check_template_files.py "${script}"
+          fi
+          python3 "${script}" --root "${GITHUB_WORKSPACE}"
