@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## 1.2.0 (2026-12-11)
+
+### Minor
+
+- The template lists the files an upgrade merges into a CEM in `template-files.toml`, with a policy for each and a `renamed_from` for a file that moved. Release notes gain an "Upgrade notes" section, written as `changelog.d/<name>.upgrade.md` fragments, and a check fails a pull request that moves or deletes a managed file without one.
+
 ## 1.1.5 (2026-12-01)
 
 ### Patch
