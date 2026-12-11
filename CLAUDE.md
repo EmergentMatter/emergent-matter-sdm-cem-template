@@ -178,3 +178,17 @@ fixture): build again only when the test needs different values.
 
 No visible windows, no GPU, no network. A CEM's tests should run in under a
 second plus the JAX import.
+
+## This repository's own additions
+
+A CEM scaffolded from this template may add instructions of its own under
+this heading, after the template's text, so that the template's text stays as
+it was scaffolded and a comparison with the template sees only what this
+repository added. Keep each addition short and point to the file that holds
+its detail.
+
+An addition that depends on how a workspace is set up (a memory store several
+repositories share and its recovery reading, say) applies only where that
+workspace has adopted the arrangement in its own authoritative instructions:
+state the condition in the addition itself. Using this template, or installing
+a diagnostic tool, adopts no such arrangement.
