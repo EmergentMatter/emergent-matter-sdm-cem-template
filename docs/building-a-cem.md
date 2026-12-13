@@ -67,7 +67,10 @@ value. The viewer then draws a change by moving a shader uniform, and writes
 the new value straight into the `.sdm` when the let go comes, without running
 the CEM. A tree that holds `p.d_length / 2.0` changes only by a rebuild, and
 the design's validity audit reports the param as reaching nothing.
-`tests/test_native.py` holds the template to it.
+`tests/test_native.py` holds the template to it, and where the engine is
+installed (a workspace), `sdm-engine edits output/part.sdm` prints each free
+param with what changing it takes: `set`, `builds` with the reasons, or
+`reaches nothing`.
 
 Two more things make a set without a build safe. The design rules are in the
 `.sdm` (above), so the viewer checks them and builds instead of setting a
