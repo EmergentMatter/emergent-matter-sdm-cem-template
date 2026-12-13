@@ -1166,8 +1166,14 @@ def _plain_box(dst: Path) -> None:
         )
         + "\n"
     )
+    text = assembly.read_text()
+    text = re.sub(r"\n    \"half_min_side\": \(.*?\n    \),", "", text, flags=re.S)
+    text = re.sub(
+        r"CONSTRAINTS = \[.*?\n\]\n", "CONSTRAINTS: list[Constraint] = []\n", text, flags=re.S
+    )
+    assembly.write_text(text)
     trees = package / "sdm" / "trees_body.py"
-    trees.write_text(trees.read_text().replace("p.d_edge_radius", "0.0"))
+    trees.write_text(trees.read_text().replace('ref("edge_radius")', "0.0"))
 
 
 def test_the_manifest_checks_pass_for_a_plain_box_with_no_derived_value_and_no_constraint(
@@ -1386,6 +1392,8 @@ def test_a_renamed_copys_built_part_ships_every_param_free_with_bounds(
     assert result.returncode == 0, result.stderr
 
     params = json.loads(out.read_text())["params"]
-    assert sorted(params) == ["edge_radius", "height", "length", "width"]
+    declared = {n: p for n, p in params.items() if "expr" not in p}
+    assert sorted(declared) == ["edge_radius", "height", "length", "width"]
     assert params["length"]["value"] == 50
-    assert [n for n, p in params.items() if p["free"] is not True or not p["bounds"]] == []
+    assert params["half_length"]["value"] == 25
+    assert [n for n, p in declared.items() if p["free"] is not True or not p["bounds"]] == []

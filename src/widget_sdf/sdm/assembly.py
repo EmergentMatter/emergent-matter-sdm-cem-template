@@ -6,12 +6,21 @@ so this signature is a contract: params in (or None for defaults), `Part` out.
 
 from __future__ import annotations
 
-from software_defined_matter import MaterialRegion, Param, Part
+import dataclasses
+
+from software_defined_matter import Constraint, MaterialRegion, Param, Part
 
 from widget_sdf.parameters import WidgetParameters
 from widget_sdf.sdm.trees_body import body_tree
 
-__all__ = ["MATERIAL_ID", "MATERIAL_NAME", "PARAM_FIELDS", "build_widget_part"]
+__all__ = [
+    "CONSTRAINTS",
+    "DERIVED",
+    "MATERIAL_ID",
+    "MATERIAL_NAME",
+    "PARAM_FIELDS",
+    "build_widget_part",
+]
 
 MATERIAL_ID = 1
 MATERIAL_NAME = "nylon12_sls"
@@ -47,10 +56,54 @@ PARAM_FIELDS = {
 }
 
 
+def _p(name: str) -> dict:
+    return {"type": "param", "name": name}
+
+
+def _bin(op: str, lhs: dict, rhs: dict) -> dict:
+    return {"type": "binop", "op": op, "lhs": lhs, "rhs": rhs}
+
+
+def _half(name: str) -> dict:
+    return _bin("/", _p(name), {"type": "num", "value": 2.0})
+
+
+#: The derived params the tree reads, each an EXPRESSION of the declared ones,
+#: shipped `free=False`. Written as expressions, not values: a derived param
+#: shipped as a plain number keeps the value it was built with when a declared
+#: param moves (the hexafoil bug), while an expression is worked out again by
+#: whatever reads the `.sdm` (the evaluator, a shader, the validity audit).
+#: name -> (unit, expression)
+DERIVED = {
+    "half_length": ("mm", _half("length")),
+    "half_width": ("mm", _half("width")),
+    "half_height": ("mm", _half("height")),
+    "half_min_side": (
+        "mm",
+        _bin("min", _p("half_length"), _bin("min", _p("half_width"), _p("half_height"))),
+    ),
+}
+
+#: The design rules, recorded in the `.sdm` so that whatever changes a param
+#: without running this CEM (a viewer's fast set) can check them and refuse a
+#: value that breaks one. `validate()` keeps the same rules for a build; a rule
+#: only `validate()` knows is invisible to the `.sdm`, and a value set straight
+#: into the document could break it with nothing saying so.
+CONSTRAINTS = [
+    Constraint(
+        name="edge_radius_below_half_smallest_side",
+        expr=_bin("-", _p("edge_radius"), _p("half_min_side")),
+        op="<",
+        rhs=0.0,
+    ),
+]
+
+
 def _params_block(p: WidgetParameters) -> dict:
-    """`.sdm` params. Names lose the type prefix: `cem.toml` records that
-    mapping under `emits`, so a consumer can join the two without guessing."""
-    return {
+    """`.sdm` params: the declared ones, free, then the derived ones as
+    expressions. Names lose the type prefix: `cem.toml` records that mapping
+    under `emits`, so a consumer can join the two without guessing."""
+    declared = {
         f.split("_", 1)[1]: Param(
             name=f.split("_", 1)[1],
             value=float(getattr(p, f)),
@@ -60,6 +113,48 @@ def _params_block(p: WidgetParameters) -> dict:
         )
         for f, (unit, bounds) in PARAM_FIELDS.items()
     }
+    values = {name: float(param.value) for name, param in declared.items()}
+    derived = {}
+    for name, (unit, expr) in DERIVED.items():  # in order: each may read the ones before it
+        values[name] = _evaluate(expr, values)
+        derived[name] = Param(name=name, value=values[name], unit=unit, expr=expr)
+    return declared | derived
+
+
+_OPS = {
+    "+": lambda a, b: a + b,
+    "-": lambda a, b: a - b,
+    "*": lambda a, b: a * b,
+    "/": lambda a, b: a / b,
+    "min": min,
+    "max": max,
+}
+
+
+def _evaluate(expr: dict, values: dict[str, float]) -> float:
+    """A derived param's value from its own expression, so the value shipped and the expression
+    shipped cannot disagree."""
+    if expr["type"] == "num":
+        return float(expr["value"])
+    if expr["type"] == "param":
+        return values[expr["name"]]
+    return _OPS[expr["op"]](_evaluate(expr["lhs"], values), _evaluate(expr["rhs"], values))
+
+
+def _live_envelope(p: WidgetParameters) -> list[list[float]]:
+    """The box the part can grow to while a viewer moves its live params without running this CEM:
+    the block at every declared extent's upper bound, and never smaller than the block as built.
+    A renderer clips its rays to the part's box, so with only `bbox` a block set longer than it
+    was built is cut off at the old size until the next build."""
+    lo, hi = p.bbox()
+    top = {f: bounds[1] for f, (_, bounds) in PARAM_FIELDS.items()}
+    big_lo, big_hi = dataclasses.replace(
+        p, d_length=top["d_length"], d_width=top["d_width"], d_height=top["d_height"]
+    ).bbox()
+    return [
+        [min(a, b) for a, b in zip(lo, big_lo, strict=True)],
+        [max(a, b) for a, b in zip(hi, big_hi, strict=True)],
+    ]
 
 
 def build_widget_part(params: WidgetParameters | None = None, *, name: str = "widget") -> Part:
@@ -78,12 +173,13 @@ def build_widget_part(params: WidgetParameters | None = None, *, name: str = "wi
     return Part(
         name=name,
         params=_params_block(params),
+        constraints=list(CONSTRAINTS),
         materials=[
             MaterialRegion(
                 material_id=MATERIAL_ID,
                 name=MATERIAL_NAME,
-                sdf_tree=body_tree(params),
+                sdf_tree=body_tree(),
             )
         ],
-        metadata={"bbox": [lo, hi], "units": "mm"},
+        metadata={"bbox": [lo, hi], "live_envelope_bbox": _live_envelope(params), "units": "mm"},
     )
