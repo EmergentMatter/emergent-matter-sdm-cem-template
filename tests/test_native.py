@@ -91,6 +91,12 @@ def test_a_value_set_in_the_document_moves_the_field_without_a_build(part) -> No
     assert at(longer, x) < 0.0
 
 
+def test_every_param_ships_with_why_it_is_there(part) -> None:
+    sources = part.metadata["sources"]["params"]
+    assert sorted(sources) == sorted(part.params)
+    assert all(s["note"] for s in sources.values())
+
+
 def test_each_derived_value_ships_as_the_dataclass_works_it_out(part) -> None:
     assert part.params["half_min_side"].value == WidgetParameters().d_half_min_side
 

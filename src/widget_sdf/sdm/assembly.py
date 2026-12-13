@@ -7,6 +7,8 @@ so this signature is a contract: params in (or None for defaults), `Part` out.
 from __future__ import annotations
 
 import dataclasses
+import tomllib
+from pathlib import Path
 
 from software_defined_matter import Constraint, MaterialRegion, Param, Part
 
@@ -73,16 +75,27 @@ def _half(name: str) -> dict:
 #: shipped as a plain number keeps the value it was built with when a declared
 #: param moves (the hexafoil bug), while an expression is worked out again by
 #: whatever reads the `.sdm` (the evaluator, a shader, the validity audit).
-#: name -> (unit, expression)
+#: name -> (unit, expression, why it is there)
 DERIVED = {
-    "half_length": ("mm", _half("length")),
-    "half_width": ("mm", _half("width")),
-    "half_height": ("mm", _half("height")),
+    "half_length": ("mm", _half("length"), "Half the length: round_box takes half-extents."),
+    "half_width": ("mm", _half("width"), "Half the width: round_box takes half-extents."),
+    "half_height": (
+        "mm",
+        _half("height"),
+        "Half the height: round_box takes half-extents, and the block stands on z = 0.",
+    ),
     "half_min_side": (
         "mm",
         _bin("min", _p("half_length"), _bin("min", _p("half_width"), _p("half_height"))),
+        "Half the smallest side: the most the edge radius can take.",
     ),
 }
+
+#: The manifest at the repo's root. Its `doc` for each declared param is the reason the `.sdm`
+#: records for it (`metadata.sources.params`), so the design's validity audit can say why each
+#: param is there without a second copy of the words. A package used without its repo records
+#: reasons for its derived params only.
+MANIFEST = Path(__file__).resolve().parents[3] / "cem.toml"
 
 #: The design rules, recorded in the `.sdm` so that whatever changes a param
 #: without running this CEM (a viewer's fast set) can check them and refuse a
@@ -115,7 +128,7 @@ def _params_block(p: WidgetParameters) -> dict:
     }
     values = {name: float(param.value) for name, param in declared.items()}
     derived = {}
-    for name, (unit, expr) in DERIVED.items():  # in order: each may read the ones before it
+    for name, (unit, expr, _) in DERIVED.items():  # in order: each may read the ones before it
         values[name] = _evaluate(expr, values)
         derived[name] = Param(name=name, value=values[name], unit=unit, expr=expr)
     return declared | derived
@@ -139,6 +152,20 @@ def _evaluate(expr: dict, values: dict[str, float]) -> float:
     if expr["type"] == "param":
         return values[expr["name"]]
     return _OPS[expr["op"]](_evaluate(expr["lhs"], values), _evaluate(expr["rhs"], values))
+
+
+def _sources() -> dict[str, dict[str, str]]:
+    """Why each param is there, as `metadata.sources.params` records it."""
+    try:
+        manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))["cem"]["params"]
+    except (OSError, KeyError, ValueError):
+        manifest = {}
+    out = {
+        f.split("_", 1)[1]: {"kind": "design", "note": str(manifest[f]["doc"])}
+        for f in PARAM_FIELDS
+        if isinstance(manifest.get(f), dict) and manifest[f].get("doc")
+    }
+    return out | {name: {"kind": "derived", "note": why} for name, (_, _, why) in DERIVED.items()}
 
 
 def _live_envelope(p: WidgetParameters) -> list[list[float]]:
@@ -181,5 +208,10 @@ def build_widget_part(params: WidgetParameters | None = None, *, name: str = "wi
                 sdf_tree=body_tree(),
             )
         ],
-        metadata={"bbox": [lo, hi], "live_envelope_bbox": _live_envelope(params), "units": "mm"},
+        metadata={
+            "bbox": [lo, hi],
+            "live_envelope_bbox": _live_envelope(params),
+            "sources": {"params": _sources()},
+            "units": "mm",
+        },
     )
