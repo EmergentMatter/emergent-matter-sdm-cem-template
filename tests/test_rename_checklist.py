@@ -1288,8 +1288,8 @@ def test_the_script_prints_where_to_go_next(tmp_path: Path) -> None:
 
 
 def _agent_rules_missing(text: str, package: str) -> list[str]:
-    """The rules `CLAUDE.md` must carry for an agent that has no `uv` and no
-    network, with the renamed names filled in. Returns the ones it lacks."""
+    """The rules `CLAUDE.md` must carry for an agent that has no `uv`, with the
+    renamed names filled in. Returns the ones it lacks."""
     flat = " ".join(text.split())
     rules = {
         "own package": (
@@ -1301,7 +1301,14 @@ def _agent_rules_missing(text: str, package: str) -> list[str]:
         "no uv, deps installed": (
             "If `uv` is not on the machine, the dependencies are already installed"
         ),
-        "no installing": "Never try to install anything or fetch `uv`",
+        "no installing dependencies": (
+            "Never install or upgrade the project's Python dependencies, and never fetch `uv`"
+        ),
+        "install a program asked for": (
+            "When the person asks you to install a program, such as Blender to render a part, "
+            "install it"
+        ),
+        "program outside the project": "Keep the program out of the project folder",
         "no hand-written sdm": "Never write a `.sdm` by hand or from a script of your own",
         "report failures": "stop and report the failure with its output",
         "no git commands": (
