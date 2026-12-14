@@ -1,1 +1,1 @@
-An agent asked to install a program, such as Blender, now installs it outside the project instead of refusing. `CLAUDE.md` gives the steps that work in a workspace without root, and still forbids installing the project's own Python dependencies.
+An agent asked for a program, such as Blender, now installs it outside the project folder instead of refusing. `CLAUDE.md` still forbids installing the project's own Python dependencies and fetching `uv`.

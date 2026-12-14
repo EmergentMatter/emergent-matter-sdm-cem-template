@@ -1305,10 +1305,9 @@ def _agent_rules_missing(text: str, package: str) -> list[str]:
             "Never install or upgrade the project's Python dependencies, and never fetch `uv`"
         ),
         "install a program asked for": (
-            "When the person asks you to install a program, such as Blender to render a part, "
-            "install it"
+            "When the person asks for a program, such as Blender, install it outside the "
+            "project folder"
         ),
-        "program outside the project": "Keep the program out of the project folder",
         "no hand-written sdm": "Never write a `.sdm` by hand or from a script of your own",
         "report failures": "stop and report the failure with its output",
         "no git commands": (

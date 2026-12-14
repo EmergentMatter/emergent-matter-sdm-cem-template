@@ -58,8 +58,8 @@ Every part in this repo is built through the CEM.
   `PYTHONPATH=src python -m widget_sdf.sdm.cli --out output/part.sdm --set <name>=<value>`
   (drop the `PYTHONPATH=src` prefix where the environment already sets it).
   Never install or upgrade the project's Python dependencies, and never fetch
-  `uv`: no `pip install`. A program the person asks for is different: see
-  "Installing a program the person asks for" below.
+  `uv`: no `pip install`. When the person asks for a program, such as
+  Blender, install it outside the project folder.
 - Where there is no `uv`, the work is saved for you each turn: do not run
   `git add`, `git commit` or `git config`. On a local machine, commit only when
   asked.
@@ -97,60 +97,6 @@ It is **not** a renderer, a mesher, a solver, or an optimizer. Those consume a
 CEM's output. If you are about to add one here, you are in the wrong repo:
 `sdm-core` evaluates and emits, the SDM web viewer renders, the MCP server exposes the
 geometry to an agent.
-
-## Installing a program the person asks for
-
-When the person asks you to install a program, such as Blender to render a
-part, install it. Do not talk them out of it, and do not wait for
-requirements: installing and running a program is not a build of the part.
-A large download is not a reason to refuse. The rule against installing
-under "Building a part" protects the project's own Python dependencies, and
-nothing else.
-
-On a local machine, use its usual installer, and say what you will install
-before you run it. In a workspace you are not root and there is no `sudo`,
-so `apt-get` cannot install anything. Install into a folder of your own:
-
-1. Look under `/tmp/tools/` for an earlier install, and reuse it if it is
-   there.
-2. Read `SDM_NETWORK_MODE`. When it is `closed`, nothing can be downloaded:
-   tell the person, and stop.
-3. Download the vendor's portable Linux build into `/tmp/tools/<program>/`
-   (for Blender, the `linux-x64` `.tar.xz` from `download.blender.org`), and
-   check it against the checksum the vendor publishes. Do both, and the
-   unpacking, in Python (`urllib.request`, `hashlib`, and `tarfile`, which
-   reads `.tar.xz`): a workspace may have no `curl`, `wget` or `xz`.
-4. Run `ldd` on the program's binary. For each library it reports as
-   `not found`, fetch the Debian package that holds it from
-   `deb.debian.org`, for the release `VERSION_CODENAME` names in
-   `/etc/os-release`. Debian names most library packages after the library:
-   `libXi.so.6` is in `libxi6`. Check each package against its `SHA256` in
-   that release's index,
-   `dists/<codename>/main/binary-<arch>/Packages.xz` with `<arch>` from
-   `dpkg --print-architecture`. Unpack each with
-   `dpkg-deb -x <package>.deb /tmp/tools/<program>/libroot`, point
-   `LD_LIBRARY_PATH` at the library folder it unpacked (such as
-   `libroot/usr/lib/x86_64-linux-gnu`), and run `ldd` again until nothing is
-   missing.
-5. Run the program headless: there is no display and no GPU. For Blender,
-   that is `blender -b --python <script>.py`, rendering with Cycles on the
-   CPU.
-
-Keep the program out of the project folder: the project is saved each turn,
-and anything inside it is saved with it. Never write into `/opt` or the
-shared Python environment. To show the person a result, save it in the
-project and add it with `picture_add` (a picture under `pictures/`) or
-`file_add` (any other file), where those tools are available.
-
-A shape you make inside the program, such as a cube for a test render, is a
-picture, not the part: the rule against geometry in a standalone script
-does not cover it, but say that it is not the project's design. To show the
-project's part in the program, build it with the CLI, export it (the
-`export_stl` tool, where it is available), and import that file.
-
-When you finish, tell the person where the program is, the full command
-that runs it with its `LD_LIBRARY_PATH`, and that everything under `/tmp`
-is lost when the workspace stops, so the install has to be repeated then.
 
 ## The order of operations, and why it is not negotiable
 
