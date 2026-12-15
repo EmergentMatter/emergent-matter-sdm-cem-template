@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 from software_defined_matter import Constraint, MaterialRegion, Param, Part
@@ -116,17 +117,17 @@ def _params_block(p: WidgetParameters) -> dict:
     """`.sdm` params: the declared ones, free, then the derived ones as
     expressions. Names lose the type prefix: `cem.toml` records that mapping
     under `emits`, so a consumer can join the two without guessing."""
+    values = {f.split("_", 1)[1]: float(getattr(p, f)) for f in PARAM_FIELDS}
     declared = {
         f.split("_", 1)[1]: Param(
             name=f.split("_", 1)[1],
-            value=float(getattr(p, f)),
+            value=values[f.split("_", 1)[1]],
             free=True,
             bounds=bounds,
             unit=unit,
         )
         for f, (unit, bounds) in PARAM_FIELDS.items()
     }
-    values = {name: float(param.value) for name, param in declared.items()}
     derived = {}
     for name, (unit, expr, _) in DERIVED.items():  # in order: each may read the ones before it
         values[name] = _evaluate(expr, values)
@@ -134,7 +135,7 @@ def _params_block(p: WidgetParameters) -> dict:
     return declared | derived
 
 
-_OPS = {
+_OPS: dict[str, Callable[[float, float], float]] = {
     "+": lambda a, b: a + b,
     "-": lambda a, b: a - b,
     "*": lambda a, b: a * b,
