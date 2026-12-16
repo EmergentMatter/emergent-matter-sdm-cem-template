@@ -33,9 +33,11 @@ where derived params were flattened into free params at authoring time and
 the viewer faithfully rendered the inconsistent state.
 
 Corollary, enforced by `test_derived_values_are_not_declared_as_params`: a
-derived value must not ship in the `.sdm` as a free param either. Declared
-params are the other half: they ship with `free=True` and bounds, or the Scene
-has no control for them.
+derived value must not ship in the `.sdm` as a free param either. One the tree
+reads ships as a derived param with its expression (`DERIVED` in
+`sdm/assembly.py`) and `free=False`, so whatever reads the `.sdm` works it out
+again from the declared params. Declared params are the other half: they ship
+with `free=True` and bounds, or the Scene has no control for them.
 
 ### `validate()` returns a list. It does not raise.
 
@@ -48,12 +50,36 @@ Per-param bounds cannot express `d_edge_radius < d_half_min_side`, a limit
 on a *derived* value. The bushing example adds an ordering like
 `tube < bolt_circle < flange` and a floor on `d_flange_ligament` (which depends
 on `n_bolt_holes`). Those go in
-`validate()` **and** in `cem.toml`'s `[[cem.constraints]]`, each with a `why`:
-a constraint whose reason lives only in someone's head gets relaxed by the
-next person who finds it inconvenient.
+`validate()`, in `cem.toml`'s `[[cem.constraints]]` with a `why`, **and** in
+the `.sdm` as a `Constraint` (`CONSTRAINTS` in `sdm/assembly.py`). A constraint
+whose reason lives only in someone's head gets relaxed by the next person who
+finds it inconvenient, and one only `validate()` knows is invisible to a
+viewer that sets a value without running the CEM.
 
 `test_every_declared_constraint_is_actually_enforced` is what stops the two
 from drifting.
+
+### Every number a param decides is a `$ref` in the tree
+
+A tree slot holds `make_param_ref("length")`, or a derived param written as an
+expression of declared ones (`half_length = length / 2`), never the param's
+value. The viewer then draws a change by moving a shader uniform, and writes
+the new value straight into the `.sdm` when the let go comes, without running
+the CEM. A tree that holds `p.d_length / 2.0` changes only by a rebuild, and
+the design's validity audit reports the param as reaching nothing.
+`tests/test_native.py` holds the template to it, and where the engine is
+installed (a workspace), `sdm-engine edits output/part.sdm` prints each free
+param with what changing it takes: `set`, `builds` with the reasons, or
+`reaches nothing`.
+
+Two more things make a set without a build safe. The design rules are in the
+`.sdm` (above), so the viewer checks them and builds instead of setting a
+value that breaks one. And `metadata.live_envelope_bbox` is the box the part
+can grow to while its live params move (the block at every declared extent's
+upper bound), since a renderer clips its rays to the part's box.
+
+A param the tree cannot read (a count that adds nodes, a value a solver turns
+into a table) still changes by a rebuild: give it the role that says so.
 
 ### `cem.toml` is the machine-readable surface
 

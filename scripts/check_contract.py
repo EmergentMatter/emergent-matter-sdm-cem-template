@@ -11,7 +11,7 @@ and was wrong in a way only a tool could see.
 
 Five of them are checkable right here, in seconds, with no browser:
 
-  * every param carries a unit and a usable range
+  * every param carries a unit, and a usable range unless it is derived
   * the CLI accepts the name the document EMITS, not just the field name
   * an integer param survives a float round-trip (`8.0`, not `8`)
   * failures go to stderr with a non-zero exit
@@ -172,10 +172,14 @@ def _checks(tmp: Path) -> int:
         "" if not missing_unit else f"missing on {missing_unit[:4]}",
     )
 
-    unbounded = [k for k, v in doc["params"].items() if v.get("bounds") is None]
+    # A derived param ships its expression instead: its range follows from its
+    # inputs' bounds, and it is never free, so it gets no control to bound.
+    unbounded = [
+        k for k, v in doc["params"].items() if v.get("bounds") is None and v.get("expr") is None
+    ]
     check(
         not unbounded,
-        "every param carries bounds",
+        "every param without an expression carries bounds",
         ""
         if not unbounded
         else f"{len(unbounded)} unbounded, e.g. {unbounded[:3]} -- these render as "
