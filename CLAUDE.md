@@ -57,7 +57,9 @@ Every part in this repo is built through the CEM.
   the same CLI directly:
   `PYTHONPATH=src python -m widget_sdf.sdm.cli --out output/part.sdm --set <name>=<value>`
   (drop the `PYTHONPATH=src` prefix where the environment already sets it).
-  Never try to install anything or fetch `uv`: no `pip install`, no downloads.
+  Never install or upgrade the project's Python dependencies, and never fetch
+  `uv`: no `pip install`. When the person asks for a program, such as
+  Blender, install it outside the project folder.
 - Where there is no `uv`, the work is saved for you each turn: do not run
   `git add`, `git commit` or `git config`. On a local machine, commit only when
   asked.
