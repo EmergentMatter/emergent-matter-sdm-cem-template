@@ -48,7 +48,9 @@ Every part in this repo is built through the CEM.
   `src/widget_sdf/sdm/`. Never create a second package under `src/`, and never
   write a build script beside them: the build command and Regenerate both use
   this package.
-- Build with the package's CLI, into `output/`:
+- In the web app's workspace, build with the `rebuild` tool, never the command
+  below: it runs that command and shows the result. Everywhere else, build with
+  the package's CLI, into `output/`:
   `uv run python -m widget_sdf.sdm.cli --out output/part.sdm --set <name>=<value>`.
   Use the module form, not the `widget-build` console script: the module runs
   wherever the package is importable, and the script exists only after a local
@@ -66,15 +68,16 @@ Every part in this repo is built through the CEM.
 - `sdm-sidecar` and the viewer are never needed to build or test: the package
   CLI and pytest are the whole loop.
 - Every parameter a person may change ships in the `.sdm` with `free=True`
-  (see `PARAM_FIELDS` in `src/widget_sdf/sdm/assembly.py`), or the Scene panel
-  shows nothing for it. Only a param `cem.toml` gives the role `tool` or
+  (see `PARAM_FIELDS` in `src/widget_sdf/sdm/assembly.py`), or the Design Viewer
+  shows no control for it. Only a param `cem.toml` gives the role `tool` or
   `derived`, or no role, may ship fixed.
 - After a build, open the part with the `open_part` MCP tool where that tool is
   available, so the person sees it; otherwise tell them its path,
   `output/part.sdm`, and to open that file.
 - Never write a `.sdm` by hand or from a script of your own, and never build
   geometry in a standalone script or notebook with fixed values. Only the
-  package's CLI makes a `.sdm`. If a build fails, stop and report the failure
+  package's CLI makes a `.sdm`. If a build fails, read its output, fix the
+  cause and build again. If you cannot fix it, stop and report the failure
   with its output.
 - After a change, run the fast tests, `uv run pytest -m "not slow"`
   (`python -m pytest -m "not slow"` where there is no `uv`). In a workspace the
