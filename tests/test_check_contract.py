@@ -1,6 +1,6 @@
 """`scripts/check_contract.py`'s rule about which params may ship fixed.
 
-The Scene panel builds its controls from free params only, so a design param
+The Design Viewer builds its controls from free params only, so a design param
 that ships non-free gets none. A param the manifest gives no role, or the role
 `tool` or `derived`, may be fixed on purpose.
 """
