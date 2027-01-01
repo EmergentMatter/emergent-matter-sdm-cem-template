@@ -2,6 +2,17 @@
 
 <!-- towncrier release notes start -->
 
+## 1.2.0 (2027-01-01)
+
+### Minor
+
+- The template lists the files an upgrade merges into a CEM in `template-files.toml`, with a policy for each and a `renamed_from` for a file that moved. Release notes gain an "Upgrade notes" section, written as `changelog.d/<name>.upgrade.md` fragments, and a check fails a pull request that moves or deletes a managed file without one.
+
+### Patch
+
+- An agent asked for a program, such as Blender, now installs it outside the project folder instead of refusing. `CLAUDE.md` still forbids installing the project's own Python dependencies and fetching `uv`.
+- CLAUDE.md now closes with a section where a CEM made from this template adds its own instructions after the template's text, and says that an addition depending on how a workspace is set up applies only where that workspace has adopted it.
+
 ## 1.1.5 (2026-12-01)
 
 ### Patch

@@ -7,5 +7,5 @@ from __future__ import annotations
 
 from widget_sdf.parameters import WidgetParameters
 
-__version__ = "1.1.5"
+__version__ = "1.2.0"
 __all__ = ["WidgetParameters"]
