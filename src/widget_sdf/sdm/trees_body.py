@@ -5,8 +5,9 @@ the units a reviewer reads and a test pins. The block is one feature; a part
 with more adds a function each, and a cut that must pass through several
 belongs at the level where all of them are present (subtract last).
 
-Every function takes `WidgetParameters` and returns a tree. None of them read
-globals, and none of them mutate anything.
+Every function returns a tree that reads its numbers from the part's params by
+name (see the last section). None of them read globals, and none of them
+mutate anything.
 
 THE OP NAME IS AN ENUM AND THE ERROR DOES NOT SAY SO. The schema admits
 `union`, `subtract`, `intersect`, `smooth_union`, `smooth_subtract`,
@@ -33,31 +34,41 @@ Both traps have the same shape: the loud check (the schema) does not cover the
 thing that breaks, and the thing that breaks reports without saying where. Run
 the built .sdm through an actual evaluation before believing it. `tests/
 test_build.py` is that check, and it is the reason it exists.
+
+EVERY NUMBER A PARAM DECIDES IS A `$ref`, NEVER THE PARAM'S VALUE. A slot holds
+`make_param_ref("length")`, or a derived param written as an expression of the
+declared ones (`half_length = length / 2`, in `assembly.py`), so the tree reads
+its numbers from the part's params. A viewer then draws a param's change by
+moving a shader uniform, and can write the new value straight into the `.sdm`
+without running this CEM again; a tree that holds `p.d_length / 2.0` as a
+number only changes by a rebuild, and the design's own audit reports the param
+as reaching nothing. Only a number no param decides (the 0.0 of a centred axis)
+is written as a number.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from software_defined_matter import make_param_ref as ref
 from software_defined_matter import sdf_primitive, sdf_transform
-
-from widget_sdf.parameters import WidgetParameters
 
 __all__ = ["body_tree"]
 
 
-def body_tree(p: WidgetParameters) -> dict[str, Any]:
+def body_tree() -> dict[str, Any]:
     """The rounded block, standing on z = 0 and centred on x and y.
 
     `round_box` keeps its half-extents `b` as the outer size and carves the
-    radius out of them, so the block is exactly length x width x height.
+    radius out of them, so the block is exactly length x width x height. The
+    half-extents are derived params (`assembly.DERIVED`), not numbers.
     """
     return sdf_transform(
         "translate",
         sdf_primitive(
             "round_box",
-            b=[p.d_length / 2.0, p.d_width / 2.0, p.d_height / 2.0],
-            r=p.d_edge_radius,
+            b=[ref("half_length"), ref("half_width"), ref("half_height")],
+            r=ref("edge_radius"),
         ),
-        t=[0.0, 0.0, p.d_height / 2.0],
+        t=[0.0, 0.0, ref("half_height")],
     )

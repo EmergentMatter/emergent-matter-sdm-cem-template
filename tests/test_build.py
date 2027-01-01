@@ -27,7 +27,7 @@ import dataclasses
 import pytest
 
 from widget_sdf.parameters import WidgetParameters
-from widget_sdf.sdm.assembly import build_widget_part
+from widget_sdf.sdm.assembly import DERIVED, build_widget_part
 
 
 @pytest.fixture(scope="module")
@@ -81,8 +81,15 @@ def _params_without_a_control(params) -> list[str]:
 
 
 def test_it_ships_every_design_param_free_with_a_range(part) -> None:
-    assert sorted(part.params) == ["edge_radius", "height", "length", "width"]
-    assert _params_without_a_control(part.params) == []
+    declared = {n: p for n, p in part.params.items() if p.expr is None}
+    assert sorted(declared) == ["edge_radius", "height", "length", "width"]
+    assert _params_without_a_control(declared) == []
+
+
+def test_it_ships_every_derived_value_as_an_expression_not_a_free_param(part) -> None:
+    derived = {n: p for n, p in part.params.items() if p.expr is not None}
+    assert sorted(derived) == sorted(DERIVED)
+    assert not any(p.free for p in derived.values())
 
 
 def test_a_param_shipped_not_free_is_reported() -> None:
@@ -105,7 +112,8 @@ def test_a_rebuild_with_set_keeps_every_param_free(tmp_path) -> None:
     assert main(["--out", str(out), "--set", "length=50"]) == 0
     params = json.loads(out.read_text())["params"]
     assert params["length"]["value"] == 50
-    assert [n for n, p in params.items() if not p["free"] or not p["bounds"]] == []
+    declared = {n: p for n, p in params.items() if "expr" not in p}
+    assert [n for n, p in declared.items() if not p["free"] or not p["bounds"]] == []
 
 
 def test_invalid_parameters_do_not_produce_geometry() -> None:

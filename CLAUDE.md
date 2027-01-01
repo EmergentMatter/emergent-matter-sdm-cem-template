@@ -121,8 +121,9 @@ produces a plausible part**, because nothing errors when a derived value
 quietly disagrees with the inputs it's supposed to track.
 
 Two tests hold the line, and both matter:
-`test_derived_values_are_not_declared_as_params` (not in `cem.toml`, not in the
-`.sdm`) and the manifest/dataclass drift checks in `test_manifest.py`.
+`test_derived_values_are_not_declared_as_params` (not in `cem.toml`, not a free
+param in the `.sdm`; one the tree reads ships as an expression in `DERIVED`) and
+the manifest/dataclass drift checks in `test_manifest.py`.
 
 ## Verify by evaluating, never by validating
 
@@ -152,8 +153,12 @@ Miss any step and the failure is silent:
    `ratio`, `N`, `MPa`, ...). An empty string is REFUSED, and the error reads
    as an unrelated validation dump.
 4. A rule in `validate()` if any combination involving it is invalid, plus a
-   `[[cem.constraints]]` entry with a `why`.
-5. A field assertion in `test_build.py` if it changes the shape.
+   `[[cem.constraints]]` entry with a `why` and a `Constraint` in
+   `CONSTRAINTS` in `sdm/assembly.py`, so the `.sdm` records it too.
+5. Read it in the tree as `ref("<emitted name>")`, or through a derived param in
+   `DERIVED`, never as its value: see "Every number a param decides is a `$ref`
+   in the tree" in [docs/building-a-cem.md](docs/building-a-cem.md).
+6. A field assertion in `test_build.py` if it changes the shape.
 
 `test_manifest.py` catches 1-vs-2 in both directions. Nothing catches a missing
 step 4 except you.
